@@ -1,0 +1,45 @@
+# CAE 360 · v2 (visual empresarial)
+
+![CAE 360](brand/cae360-horizontal.png)
+
+A v2 troca a interface 3D por um **painel empresarial** (barra lateral, abas, cartões de indicadores e busca rápida Ctrl K), no estilo de "Work OS dashboards". Todas as telas, filtros, detalhes e a leitura ao vivo das planilhas da v1.19.1 continuam iguais; o campus 3D virou a página **Campus 3D** (menu lateral), carregada só quando aberta.
+
+- Rotas: `#/hq` (visão geral) · `#/contrato` · `#/contrato/3` (tópico) · `#/obtencao` · `#/adm` · `#/3d`
+- Novo logo "CAE 360°" em `brand/` (SVG e PNG) e ícones do app em `icons/`
+
+
+CAE-360 (three.js) é o painel do Centro de Aquisições Específicas (CAE, UASG 120195): quartel com o Comando e as divisões de Contrato, Obtenção e Administrativa. Clique em cada prédio para ver as informações da divisão.
+
+- Página única: `index.html` (sem build)
+- Dados de exemplo; integração futura com Tesouro Gerencial, SIAFI e Comprasnet/PNCP
+
+Desenvolvido por **DomDevLabs** · v2.2.0
+
+## Instalar no celular
+
+- **Android (Chrome):** toque em **Instalar app** no topo do painel, ou no menu ⋮ > *Instalar app*.
+- **iPhone (Safari):** toque em **Instalar app** e siga o passo a passo: Compartilhar > *Adicionar à Tela de Início*.
+
+O ícone é o brasão do CAE e o app abre em tela cheia com o nome **CAE-360**.
+
+## Banco de dados (leitura ao vivo)
+
+O site lê planilhas públicas do Google direto do navegador. Fontes por tópico:
+
+| Tópico | Planilha | Aba |
+|---|---|---|
+| Execução Orçamentária, Nota de Empenho, Restos a Pagar, Nota de Crédito | CAE - Execução Orçamentária | Execução Orçamentária · NE · RP Mensal Grd Cmdo · NC |
+| Controle Licitações, Atas SRP | DO - 2026 | Certames · ARP |
+| Contratos, Sistemas PI | BD Site Dashboad CAE | DC - Contratos Publicados · Sistemas PI |
+
+Essas informações são atualizadas de segunda a sexta, às 7h. A leitura acontece:
+ao abrir, a cada 10 minutos e quando o botão **Atualizar** (topo da tela) é clicado. Assim, quando a planilha muda, o site acompanha sem novo deploy.
+Se o Google não responder, o site usa a cópia de reserva embutida no `index.html` e avisa na tela.
+
+Para regravar a cópia de reserva: Actions › “Atualizar snapshot de reserva” › Run workflow (ou `node tools/gerar_snapshot.mjs --fetch --bump`).
+
+## Painel executivo (`/executivo`)
+
+Versão corporativa do painel, sem 3D: visão geral da execução orçamentária, orçamento por UG/ND/PI, notas de empenho, contratos, atas de registro, licitações do PCA e restos a pagar.
+Lê as mesmas planilhas ao vivo (mesma biblioteca `tools/dados.lib.js`) e, se o Google não responder, usa a cópia de reserva embutida no `index.html` do CAE-360.
+Endereço: https://cae-360.vercel.app/executivo · v1.0.1
