@@ -13,7 +13,7 @@ CAE-360 (three.js) é o painel do Centro de Aquisições Específicas (CAE, UASG
 - Página única: `index.html` (sem build)
 - Dados de exemplo; integração futura com Tesouro Gerencial, SIAFI e Comprasnet/PNCP
 
-Desenvolvido por **DomDevLabs** · v2.4.0
+Desenvolvido por **DomDevLabs** · v2.4.1
 
 ## Instalar no celular
 
