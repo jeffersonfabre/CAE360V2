@@ -422,6 +422,25 @@ html:not([data-theme=dark]) #toast{background:var(--panel);color:var(--text)}
 html:not([data-theme=dark]) .hq-div .dv{color:var(--text)}
 #themeBtn .ic{width:15px;height:15px}
 @media (max-width:900px){ #themeBtn span{display:none} .ws img{width:48px;height:48px} }
+/* gráfico moderno da execução */
+.exmod{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr);gap:16px;margin:22px 0 6px}
+.mcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+.mh{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.mh b{font-size:14px}.mh span{font-size:12px;color:var(--muted)}
+.dwrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.donut{width:190px;height:190px;flex:none}
+.dtrack{stroke:var(--panel3)}
+.dseg{transition:stroke-width .2s}.dseg:hover{stroke-width:28}
+.dbig{font:700 26px Inter,sans-serif;fill:var(--text)}.dsm{font:500 11px Inter,sans-serif;fill:var(--muted)}
+.dleg{flex:1;min-width:180px;display:flex;flex-direction:column;gap:8px}
+.dleg div{display:grid;grid-template-columns:10px 1fr auto auto;gap:8px;align-items:center;font-size:12.5px}
+.dleg i{width:10px;height:10px;border-radius:3px}.dleg span{color:var(--muted)}.dleg b{font-variant-numeric:tabular-nums}.dleg em{font-style:normal;color:var(--faint);font-size:11.5px;min-width:42px;text-align:right}
+.area{width:100%;height:auto;display:block}
+.agrid{stroke:var(--line);stroke-dasharray:3 4}
+.aline{stroke:var(--accent,#3b82f6);stroke-width:3;stroke-linecap:round}
+.adot{fill:var(--panel);stroke:var(--accent,#3b82f6);stroke-width:2.2}.adot.last{fill:var(--accent,#3b82f6);stroke:var(--panel);stroke-width:3}
+.albl{font:500 11px Inter,sans-serif;fill:var(--muted)}.aval{font:700 14px Inter,sans-serif;fill:var(--text)}
+@media (max-width:1100px){.exmod{grid-template-columns:minmax(0,1fr)}}
 
 </style>
 </head>
@@ -449,7 +468,7 @@ html:not([data-theme=dark]) .hq-div .dv{color:var(--text)}
     <div class="nav" id="nav"></div>
     <div class="side-foot">
       <div class="usage" id="usage"></div>
-      <div class="credit2"><span>Desenvolvido por <b>DomDevLabs</b></span><span>v2.3.0</span></div>
+      <div class="credit2"><span>Desenvolvido por <b>DomDevLabs</b></span><span>v2.4.0</span></div>
     </div>
   </aside>
 
@@ -480,7 +499,7 @@ html:not([data-theme=dark]) .hq-div .dv{color:var(--text)}
           <div class="tabs" id="pTabs"></div>
           <div class="kpis" id="pKpis"></div>
           <div class="p-body" id="pBody"></div>
-          <div class="foot"><span>Fonte: planilhas do CAE (Tesouro Gerencial · SIAFI · Compras.gov · PNCP). Atualização de segunda a sexta, às 7h.</span><span>Desenvolvido por <b>DomDevLabs</b> · CAE 360 v2.3.0</span></div>
+          <div class="foot"><span>Fonte: planilhas do CAE (Tesouro Gerencial · SIAFI · Compras.gov · PNCP). Atualização de segunda a sexta, às 7h.</span><span>Desenvolvido por <b>DomDevLabs</b> · CAE 360 v2.4.0</span></div>
         </div>
       </section>
       <aside class="aside" id="aside" aria-label="Resumo do CAE"></aside>
@@ -1328,7 +1347,7 @@ function exRender(body){
     `<div class="bar-row"><span class="n">${n} · ${pf(p)}</span><div class="track"><div class="fill" data-w="${Math.min(100,p)}" style="background:${c}"></div></div><span class="val">${mi(v)}</span></div>`).join('')+`</div></div>`+
     `<div><h3>Situação do empenhado</h3><table><tbody>`+
     [['Empenhado a liquidar',T.aliq],['Empenhado em liquidação',T.emliq],['Liquidado a pagar',T.liqpag],['Pago',T.pago]].map(([n,v])=>`<tr><td>${n}</td><td style="text-align:right">${brl(v)}</td><td style="text-align:right;color:var(--muted)">${pf(pct(v,T.emp))}</td></tr>`).join('')+`</tbody></table></div></div>`;
-  h+=spPanel(rows);
+  h+=exModern(rows,set)+spPanel(rows);
   if(set) h+=`<h3 style="margin-top:20px">Por mês · valor empenhado acumulado e quantidade de NE</h3><div class="chart">${exChart(set)}</div>`+exLinhas(rows);
   else h+=`<h3 style="margin-top:20px">Por ODS (Órgão de Direção Setorial) <small class="sm">· recebido × empenhado</small></h3><div class="chart">${odsChart(rows)}</div>`;
   h+=`<div class="note">${ATU7} Fonte: aba “Execução Orçamentária” da planilha “CAE - Execução Orçamentária” (Tesouro Gerencial), posição até <b>${EX.ref}</b>. Valores em R$; “mi” = milhões, “bi” = bilhões. Digite a sigla da UG (ex.: HFAG) ou parte dela (ex.: HF). Sistemas: aba “Sistemas PI” (PI → sistema). Aparecem os 11 sistemas com bolacha; os demais sistemas e os PIs sem sistema somam em “OUTROS”. Com filtro, o gráfico mensal usa as NEs (aba NE): a aba Execução não traz data, então o crédito recebido não pode ser aberto por mês.</div>`;
@@ -1612,6 +1631,35 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&lastSync
 
 applyTheme(THEME); refreshChrome(); route();
 setTimeout(()=>document.getElementById('loader').classList.add('hide'),1400);
+
+/* ---------- Execução Orçamentária: gráfico moderno (rosca + área acumulada) ---------- */
+function exModern(rows,set){
+  const T=exSum(rows); if(!T.rec) return '';
+  const seg=[['Pago',T.pago,'#22c38e'],['Liquidado a pagar',T.liqpag,'#3b82f6'],['Em liquidação',T.emliq,'#a66bff'],['A liquidar',T.aliq,'#ffc53d'],['Disponível',Math.max(0,T.disp),'#9aa1ad']];
+  const tot=seg.reduce((a,s)=>a+s[1],0)||1, R=70, C=2*Math.PI*R; let off=0;
+  const arcs=seg.map(([n,v,c])=>{ const L=v/tot*C, g=L>4?2:0, a=`<circle cx="100" cy="100" r="${R}" fill="none" stroke="${c}" stroke-width="22" stroke-dasharray="${Math.max(0,L-g).toFixed(2)} ${(C-Math.max(0,L-g)).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 100 100)" stroke-linecap="butt" class="dseg"><title>${n}: ${brl(v)} (${pf(pct(v,T.rec))})</title></circle>`; off+=L; return a; }).join('');
+  const donut=`<svg viewBox="0 0 200 200" class="donut" role="img" aria-label="Situação do crédito recebido"><circle cx="100" cy="100" r="${R}" fill="none" class="dtrack" stroke-width="22"/>${arcs}<text x="100" y="94" text-anchor="middle" class="dbig">${pf(pct(T.pago,T.rec))}</text><text x="100" y="114" text-anchor="middle" class="dsm">pago do recebido</text></svg>`;
+  const leg=`<div class="dleg">`+seg.map(([n,v,c])=>`<div><i style="background:${c}"></i><span>${n}</span><b>${mi(v)}</b><em>${pf(pct(v,T.rec))}</em></div>`).join('')+`</div>`;
+  // área: empenho acumulado por mês (NE), das UGs filtradas
+  const all=neMonths(), m=new Map(all.map(k=>[k,0]));
+  for(const r of NE.rows){ if(set&&!set.has(NE.t.ugr[r[2]])) continue; const k=r[0].slice(0,7); if(m.has(k)) m.set(k,m.get(k)+r[9]); }
+  let acc=0; const pts=all.map(k=>{ acc+=m.get(k); return {k,v:m.get(k),a:acc}; });
+  const W=560,H=230,pl=12,pr=12,pt=26,pb=30, max=Math.max(1,acc), x=i=>pl+(pts.length<2?0:i/(pts.length-1))*(W-pl-pr), y=v=>pt+(1-v/max)*(H-pt-pb);
+  const P=pts.map((p,i)=>[x(i),y(p.a)]);
+  let d=P.length?`M${P[0][0].toFixed(1)},${P[0][1].toFixed(1)}`:'';
+  for(let i=0;i<P.length-1;i++){ const p0=P[i-1]||P[i], p1=P[i], p2=P[i+1], p3=P[i+2]||p2;
+    const c1=[p1[0]+(p2[0]-p0[0])/6,p1[1]+(p2[1]-p0[1])/6], c2=[p2[0]-(p3[0]-p1[0])/6,p2[1]-(p3[1]-p1[1])/6];
+    d+=` C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; }
+  const sh=v=>v>=1e9?(v/1e9).toLocaleString('pt-BR',{maximumFractionDigits:2})+' bi':v>=1e6?(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mi':v>=1e3?Math.round(v/1e3)+' mil':Math.round(v)+'';
+  const grid=[.25,.5,.75,1].map(f=>`<line x1="${pl}" x2="${W-pr}" y1="${y(max*f).toFixed(1)}" y2="${y(max*f).toFixed(1)}" class="agrid"/>`).join('');
+  const lastI=P.length-1;
+  const area=`<svg viewBox="0 0 ${W} ${H}" class="area" role="img" aria-label="Empenho acumulado por mês"><defs><linearGradient id="agr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent,#3b82f6)" stop-opacity=".38"/><stop offset="1" stop-color="var(--accent,#3b82f6)" stop-opacity="0"/></linearGradient></defs>${grid}`+
+    (P.length?`<path d="${d} L${P[lastI][0].toFixed(1)},${H-pb} L${P[0][0].toFixed(1)},${H-pb} Z" fill="url(#agr)"/><path d="${d}" fill="none" class="aline"/>`:'')+
+    pts.map((p,i)=>`<g><circle cx="${P[i][0].toFixed(1)}" cy="${P[i][1].toFixed(1)}" r="${i===lastI?5.5:3.5}" class="adot${i===lastI?' last':''}"/><rect x="${(P[i][0]-18).toFixed(1)}" y="${pt}" width="36" height="${H-pt-pb}" fill="transparent"><title>${MES[+p.k.slice(5)-1]}/${p.k.slice(0,4)} · no mês ${brl(p.v)} · acumulado ${brl(p.a)}</title></rect><text x="${P[i][0].toFixed(1)}" y="${H-10}" text-anchor="middle" class="albl">${MES[+p.k.slice(5)-1]}</text></g>`).join('')+
+    (P.length?`<text x="${Math.min(P[lastI][0],W-pr-4).toFixed(1)}" y="${(P[lastI][1]-12).toFixed(1)}" text-anchor="end" class="aval">${sh(acc)}</text>`:'')+`</svg>`;
+  return `<div class="exmod"><div class="mcard"><div class="mh"><b>Situação do crédito recebido</b><span>${mi(T.rec)} recebido</span></div><div class="dwrap">${donut}${leg}</div></div>`+
+    `<div class="mcard"><div class="mh"><b>Empenho acumulado no ano</b><span>notas de empenho${set?' · UGs filtradas':''} · passe o mouse nos meses</span></div>${area}</div></div>`;
+}
 
 /* =========================================================
    APP INSTALÁVEL (PWA) — iPhone e Android

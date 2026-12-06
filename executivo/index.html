@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<script>try{if(localStorage.getItem("cae360.theme")==="dark")document.documentElement.setAttribute("data-theme","dark")}catch(e){}</script>
 <style>
 :root{
   --papel:#F2F4F6; --folha:#FFFFFF; --tinta:#16212E; --tinta2:#4A5868; --tinta3:#7B8796;
@@ -21,11 +22,7 @@
   --disp:#C7CFD8;
   --fd:'Barlow Condensed','Arial Narrow',sans-serif; --ft:'Public Sans',system-ui,sans-serif;
 }
-@media (prefers-color-scheme:dark){ :root:not([data-theme="light"]){
-  --papel:#0F1823; --folha:#16212E; --tinta:#E6EBF1; --tinta2:#AEB9C6; --tinta3:#7D8A99;
-  --linha:#2A3747; --linha2:#212D3B; --azul:#6E9BD6; --azul2:#4A73AA; --ceu:#33507A; --nevoa:#1D2C40;
-  --sinal:#E2A93A; --sinal-bg:#3A2E15; --alerta:#E07A76; --alerta-bg:#3D1F20; --ok:#7FC3A0; --ok-bg:#183126;
-  --cabeca:#0A121B; --disp:#3A4757; } }
+
 :root[data-theme="dark"]{
   --papel:#0F1823; --folha:#16212E; --tinta:#E6EBF1; --tinta2:#AEB9C6; --tinta3:#7D8A99;
   --linha:#2A3747; --linha2:#212D3B; --azul:#6E9BD6; --azul2:#4A73AA; --ceu:#33507A; --nevoa:#1D2C40;
@@ -51,7 +48,9 @@ button,input,select{font:inherit;color:inherit}
 .pos .src{opacity:.75}
 .pos .src.res{color:#F2C46B;opacity:1}
 .btn{display:inline-flex;align-items:center;gap:8px;border:1px solid currentColor;background:none;border-radius:4px;padding:7px 12px;cursor:pointer;font-weight:600;font-size:14px;white-space:nowrap}
-.top .btn{color:var(--cabeca-t);border-color:rgba(242,244,246,.4)}
+.top .btn{color:var(--cabeca-t);border-color:rgba(242,244,246,.4);text-decoration:none}
+.top .in{flex-wrap:wrap}
+@media (max-width:640px){.top .btn span{display:none}}
 .top .btn:hover{border-color:var(--cabeca-t)}
 .btn svg{width:16px;height:16px}
 .btn.spin svg{animation:gira 1s linear infinite}
@@ -219,12 +218,14 @@ footer button{background:none;border:1px solid var(--linha);border-radius:4px;pa
 <body>
 <header class="top">
   <div class="in">
-    <img src="/executivo/emblema.png" alt="Emblema do CAE" width="42" height="49">
+    <a href="/" aria-label="Página inicial"><img src="/brand/cae-escudo.png" alt="Emblema do CAE" width="42" height="51"></a>
     <div class="id">
       <p class="org">Centro de Aquisições Específicas · UASG 120195</p>
       <h1>Painel executivo</h1>
     </div>
     <div class="pos" aria-live="polite"><span>Posição dos dados</span><b id="posicao">—</b><span class="src" id="fonte">carregando…</span></div>
+    <a class="btn" id="inicio" href="/" aria-label="Voltar à página inicial"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg><span>Início</span></a>
+    <button class="btn" id="temaTop" type="button" aria-label="Alternar tema normal/noturno"></button>
     <button class="btn" id="atualizar" type="button" aria-label="Atualizar dados da planilha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg>Atualizar</button>
   </div>
 </header>
@@ -680,10 +681,14 @@ function vRP(el){
   $('#rGc').onchange=e=>{ fR.gc=e.target.value; vRP(el); };
 }
 
-/* ---------- tema ---------- */
-(()=>{ const nomes={auto:'automático',light:'claro',dark:'escuro'}; let t='auto'; try{ t=localStorage.getItem('caeExecTema')||'auto'; }catch(e){}
-  const ap=()=>{ if(t==='auto') document.documentElement.removeAttribute('data-theme'); else document.documentElement.setAttribute('data-theme',t); $('#tema').textContent='Tema: '+nomes[t]; };
-  $('#tema').onclick=()=>{ t={auto:'light',light:'dark',dark:'auto'}[t]; try{ localStorage.setItem('caeExecTema',t); }catch(e){} ap(); }; ap(); })();
+/* ---------- tema: Normal (padrão) / Noturno — mesma escolha do CAE 360 ---------- */
+(()=>{ let t='light'; try{ t=localStorage.getItem('cae360.theme')==='dark'?'dark':'light'; }catch(e){}
+  const sun='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>', moon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
+  const ap=()=>{ if(t==='dark') document.documentElement.setAttribute('data-theme','dark'); else document.documentElement.removeAttribute('data-theme');
+    $('#temaTop').innerHTML=t==='dark'?sun+'<span>Normal</span>':moon+'<span>Noturno</span>';
+    const tb=$('#tema'); if(tb) tb.textContent='Tema: '+(t==='dark'?'noturno':'normal'); };
+  const tg=()=>{ t=t==='dark'?'light':'dark'; try{ localStorage.setItem('cae360.theme',t); }catch(e){} ap(); };
+  $('#temaTop').onclick=tg; if($('#tema')) $('#tema').onclick=tg; ap(); })();
 
 /* ---------- início ---------- */
 $('#atualizar').onclick=()=>atualizar(true);
