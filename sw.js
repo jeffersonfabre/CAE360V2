@@ -1,7 +1,7 @@
-// CAE 360 — service worker (v2.2.0)
-const CACHE = 'cae-360-v2.2.0';
+// CAE 360 — service worker (v2.3.0)
+const CACHE = 'cae-360-v2.3.0';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest',
-  '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png', '/icons/apple-touch-icon.png', '/brand/cae-escudo.png', '/brand/cae-globo.svg'];
+  '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png', '/icons/apple-touch-icon.png', '/brand/cae-escudo.png', '/brand/cae-globo-light.gif', '/brand/cae-globo-light-p.gif'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

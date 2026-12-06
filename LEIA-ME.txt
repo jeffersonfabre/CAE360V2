@@ -1,9 +1,9 @@
-CAE 360 v2.2.0 - visual empresarial
+CAE 360 v2.3.0 - visual empresarial
 - index.html: app completo (arquivo único). Layout novo: trilho de ícones + barra lateral + abas + cartões + busca (Ctrl K).
   Toda a lógica de dados e as telas da v1.19.1 foram mantidas (Execução, NE, NC, RP, Contratos, Licitações, Atas, detalhes, filtros,
   leitura ao vivo das planilhas a cada 10 min, botão Atualizar, cópia de reserva embutida, instalar app).
-- Campus 3D: página "Campus 3D" (#/3d); three.js r128 é baixado do CDN só quando essa página é aberta.
-- brand/: novo logo CAE 360° (símbolo, ícone, horizontal) em SVG e PNG. icons/: ícones do app regerados com o novo logo.
+- Tema normal (claro, padrão) e noturno: botão no topo; a escolha fica salva no navegador. A cena 3D foi retirada.
+- brand/: escudo do CAE e logo animado em globo (GIF claro/escuro). icons/: ícones do app regerados com o novo logo.
 - tools/dados.lib.js e tools/gerar_snapshot.mjs: sem mudanças (os blocos <script id="...Data"> continuam no index.html).
 - sw.js (cache = versão), manifest.webmanifest, vercel.json, executivo/ (página /executivo, sem mudanças).
 Abra o index.html direto no navegador ou publique a pasta em qualquer hospedagem estática.

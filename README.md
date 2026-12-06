@@ -2,10 +2,10 @@
 
 ![CAE 360](brand/cae360-horizontal.png)
 
-A v2 troca a interface 3D por um **painel empresarial** (barra lateral, abas, cartões de indicadores e busca rápida Ctrl K), no estilo de "Work OS dashboards". Todas as telas, filtros, detalhes e a leitura ao vivo das planilhas da v1.19.1 continuam iguais; o campus 3D virou a página **Campus 3D** (menu lateral), carregada só quando aberta.
+A v2 troca a interface 3D por um **painel empresarial** (barra lateral com os painéis, abas, cartões de indicadores e busca rápida Ctrl K), com tema **normal (claro, padrão)** e **noturno**. Todas as telas, filtros, detalhes e a leitura ao vivo das planilhas da v1.19.1 continuam iguais; a cena 3D foi retirada.
 
-- Rotas: `#/hq` (visão geral) · `#/contrato` · `#/contrato/3` (tópico) · `#/obtencao` · `#/adm` · `#/3d`
-- Novo logo "CAE 360°" em `brand/` (SVG e PNG) e ícones do app em `icons/`
+- Rotas: `#/hq` (visão geral) · `#/contrato` · `#/contrato/3` (tópico) · `#/obtencao` · `#/adm`
+- Logo animado (escudo do CAE com globo girando) em `brand/cae-globo-*.gif` e ícones do app em `icons/`
 
 
 CAE-360 (three.js) é o painel do Centro de Aquisições Específicas (CAE, UASG 120195): quartel com o Comando e as divisões de Contrato, Obtenção e Administrativa. Clique em cada prédio para ver as informações da divisão.
@@ -13,7 +13,7 @@ CAE-360 (three.js) é o painel do Centro de Aquisições Específicas (CAE, UASG
 - Página única: `index.html` (sem build)
 - Dados de exemplo; integração futura com Tesouro Gerencial, SIAFI e Comprasnet/PNCP
 
-Desenvolvido por **DomDevLabs** · v2.2.0
+Desenvolvido por **DomDevLabs** · v2.3.0
 
 ## Instalar no celular
 
