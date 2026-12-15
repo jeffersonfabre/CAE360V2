@@ -447,6 +447,10 @@ html:not([data-theme=dark]) .hq-div .dv{color:var(--text)}
 .anote{display:flex;gap:10px;align-items:flex-start;margin-top:10px;padding:10px 12px;border-radius:10px;background:rgba(245,158,11,.10);border:1px solid rgba(245,158,11,.35);font-size:12.5px;line-height:1.45;color:var(--text)}
 .anote i{flex:none;width:14px;height:0;margin-top:8px;border-top:2.4px dashed #f59e0b}
 
+.fotop{display:grid;gap:6px;margin:6px 0 4px}.forow{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(80px,1.4fr) auto 52px;gap:12px;align-items:center;text-align:left;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text);font:inherit;cursor:pointer}.forow:hover{border-color:var(--accent,#3b82f6)}
+.fon{font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fon small{display:block;font-weight:400;font-size:11.5px;color:var(--muted)}.fob{height:8px;border-radius:6px;background:var(--line);overflow:hidden}.fob i{display:block;height:100%;background:var(--accent,#3b82f6);border-radius:6px}.forow b{font-size:13px;white-space:nowrap}.forow em{font-style:normal;font-size:12px;color:var(--muted);text-align:right}
+table.ne td.fo{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.exf.wide{flex:1 1 300px}
+@media(max-width:640px){.forow{grid-template-columns:1fr auto;}.fob,.forow em{display:none}}
 </style>
 </head>
 <body>
@@ -473,7 +477,7 @@ html:not([data-theme=dark]) .hq-div .dv{color:var(--text)}
     <div class="nav" id="nav"></div>
     <div class="side-foot">
       <div class="usage" id="usage"></div>
-      <div class="credit2"><span>Desenvolvido por <b>DomDevLabs</b></span><span>v2.4.1</span></div>
+      <div class="credit2"><span>Desenvolvido por <b>DomDevLabs</b></span><span>v2.5.0</span></div>
     </div>
   </aside>
 
@@ -504,7 +508,7 @@ html:not([data-theme=dark]) .hq-div .dv{color:var(--text)}
           <div class="tabs" id="pTabs"></div>
           <div class="kpis" id="pKpis"></div>
           <div class="p-body" id="pBody"></div>
-          <div class="foot"><span>Fonte: planilhas do CAE (Tesouro Gerencial · SIAFI · Compras.gov · PNCP). Atualização de segunda a sexta, às 7h.</span><span>Desenvolvido por <b>DomDevLabs</b> · CAE 360 v2.4.1</span></div>
+          <div class="foot"><span>Fonte: planilhas do CAE (Tesouro Gerencial · SIAFI · Compras.gov · PNCP). Atualização de segunda a sexta, às 7h.</span><span>Desenvolvido por <b>DomDevLabs</b> · CAE 360 v2.5.0</span></div>
         </div>
       </section>
       <aside class="aside" id="aside" aria-label="Resumo do CAE"></aside>
@@ -727,9 +731,11 @@ const dtbr = iso => iso?iso.slice(8)+'/'+iso.slice(5,7)+'/'+iso.slice(0,4):'';
 const neNum = q => { q=String(q).toUpperCase(); const i=q.lastIndexOf('NE'); return (i>=0?q.slice(i+2):q).replace(/\D/g,''); }; // só os números depois de "NE"
 const neNumbers = q => String(q).split(/[\s,;]+/).map(neNum).filter(Boolean).map(Number);   // 2 → NE 2026NE000002 · 278 → 2026NE000278
 const neSig = i => sig(NE.t.ugr[i]);
-const neF={ug:'',gc:'',q:'',lim:100};
-function neFiltered(){ const set=ugMatch(neF.ug), nums=neNumbers(neF.q), ns=nums.length?new Set(nums):null;
-  return NE.rows.filter(r=>(!set||set.has(NE.t.ugr[r[2]]))&&(!neF.gc||NE.t.gc[r[3]]===neF.gc)&&(!ns||ns.has(+r[1].slice(6)))); }
+const neF={ug:'',gc:'',q:'',fo:'',lim:100};
+function neFornMatch(q){ q=ctNorm(q).trim(); if(!q) return null; const dg=q.replace(/\D/g,''), ok=new Set();
+  NE.t.forn.forEach((f,i)=>{ if(ctNorm(f[1]).includes(q)||ctNorm(f[1]+' · '+cnpjF(f[0])).includes(q)||(dg.length>=3&&String(f[0]).includes(dg))) ok.add(i); }); return ok; }
+function neFiltered(){ const set=ugMatch(neF.ug), nums=neNumbers(neF.q), ns=nums.length?new Set(nums):null, fs=neFornMatch(neF.fo);
+  return NE.rows.filter(r=>(!set||set.has(NE.t.ugr[r[2]]))&&(!neF.gc||NE.t.gc[r[3]]===neF.gc)&&(!ns||ns.has(+r[1].slice(6)))&&(!fs||fs.has(r[13]))); }
 function neMonths(){ return [...new Set(NE.rows.map(r=>r[0].slice(0,7)))].filter(Boolean).sort(); }
 function neCount(rows){ // quantidade absoluta de NEs (distintas) por mês, com escala e grade
   const all=neMonths(), m=Object.fromEntries(all.map(k=>[k,0]));
@@ -761,39 +767,48 @@ function neRender(body){
   const gcs=[...new Set(NE.t.gc)].sort();
   body.innerHTML=`<div class="filters"><div class="exf"><label for="neUG">UG resp.</label><input id="neUG" list="ugDL" type="text" placeholder="Digite a sigla (ex.: HFAG)" autocomplete="off" spellcheck="false" value="${esc(neF.ug)}"></div>`+
    `<div class="exf"><label for="neGC">Grande Cmdo</label><select id="neGC"><option value="">Todos</option>${gcs.map(g=>`<option${g===neF.gc?' selected':''}>${esc(g)}</option>`).join('')}</select></div>`+
-   `<div class="exf"><label for="neQ">Nº da NE</label><input id="neQ" type="search" inputmode="numeric" placeholder="ex.: 2 ou 278 (ou 2 278)" value="${esc(neF.q)}" autocomplete="off"></div></div>${ugDatalist()}<div id="neOut"></div>`;
+   `<div class="exf"><label for="neQ">Nº da NE</label><input id="neQ" type="search" inputmode="numeric" placeholder="ex.: 2 ou 278 (ou 2 278)" value="${esc(neF.q)}" autocomplete="off"></div>`+
+   `<div class="exf wide"><label for="neFo">Fornecedor</label><input id="neFo" list="neFoDL" type="search" placeholder="Nome ou CNPJ (ex.: ATECH ou 11262624)" autocomplete="off" spellcheck="false" value="${esc(neF.fo)}"><datalist id="neFoDL">${neFornOpts()}</datalist></div></div>${ugDatalist()}<div id="neOut"></div>`;
   const upd=()=>{ neF.lim=100; neOut(); };
   body.querySelector('#neUG').oninput=e=>{neF.ug=e.target.value;upd();};
   body.querySelector('#neGC').onchange=e=>{neF.gc=e.target.value;upd();};
   body.querySelector('#neQ').oninput=e=>{neF.q=e.target.value;upd();};
+  body.querySelector('#neFo').oninput=e=>{neF.fo=e.target.value;upd();};
   neOut();
 }
+function neFornOpts(){ const c=new Map(); for(const r of NE.rows) c.set(r[13],(c.get(r[13])||0)+1);
+  return [...c.keys()].map(i=>NE.t.forn[i]).filter(f=>f&&f[1]).sort((a,b)=>a[1].localeCompare(b[1],'pt-BR')).map(f=>`<option value="${esc(f[1]+' · '+cnpjF(f[0]))}">`).join(''); }
 function neKpis(rows){
   const tot=rows.reduce((a,r)=>a+r[9],0), n=rows.length, mx=rows.reduce((m,r)=>r[9]>(m?m[9]:-1)?r:m,null);
   return [{l:'Notas de empenho',v:n.toLocaleString('pt-BR'),s:'NEs distintas'},
-    {l:'Maior NE',v:mx?mi(mx[9]):'—',s:mx?mx[1]+' · '+neSig(mx[2]):'—'}];
+    {l:'Maior NE',v:mx?mi(mx[9]):'—',s:mx?mx[1]+' · '+neSig(mx[2]):'—'},
+    {l:'Fornecedores',v:new Set(rows.map(r=>r[13])).size.toLocaleString('pt-BR'),s:'distintos nas NEs filtradas'}];
 }
 function neFilterLine(){ const set=ugMatch(neF.ug), nums=neNumbers(neF.q);
-  const f=[set&&('UG '+(set.size===1?sig([...set][0]):set.size?set.size+' UGs com “'+esc(neF.ug.trim())+'”':'“'+esc(neF.ug.trim())+'” (nenhuma)')),neF.gc&&('Cmdo '+esc(neF.gc)),nums.length&&('NE '+nums.map(n=>'2026NE'+String(n).padStart(6,'0')).slice(0,4).join(', ')+(nums.length>4?'…':''))].filter(Boolean);
+  const f=[set&&('UG '+(set.size===1?sig([...set][0]):set.size?set.size+' UGs com “'+esc(neF.ug.trim())+'”':'“'+esc(neF.ug.trim())+'” (nenhuma)')),neF.gc&&('Cmdo '+esc(neF.gc)),nums.length&&('NE '+nums.map(n=>'2026NE'+String(n).padStart(6,'0')).slice(0,4).join(', ')+(nums.length>4?'…':'')),neF.fo.trim()&&('Fornecedor “'+esc(neF.fo.trim())+'”')].filter(Boolean);
   return f.length?`<p class="exn">Filtros ativos: <b>${f.join(' · ')}</b> <button class="clr" id="neClr">limpar filtros</button></p>`:`<p class="exn">Sem filtros: todas as UGs e Grandes Comandos</p>`; }
+function neFornTop(rows,tot){ if(!rows.length) return ''; const m=new Map(); for(const r of rows){ const o=m.get(r[13])||{i:r[13],v:0,n:0}; o.v+=r[9]; o.n++; m.set(r[13],o); }
+  const top=[...m.values()].sort((a,b)=>b.v-a.v).slice(0,8), mx=top[0].v||1;
+  return `<h3 style="margin-top:14px">Maiores fornecedores <small class="sm">· clique para filtrar</small></h3><div class="fotop">`+top.map(o=>{ const f=NE.t.forn[o.i]||['','—']; return `<button class="forow" data-fo="${esc(f[1]+' · '+cnpjF(f[0]))}"><span class="fon">${esc(f[1]||'—')}<small>${esc(cnpjF(f[0]))} · ${o.n} NE${o.n===1?'':'s'}</small></span><span class="fob"><i style="width:${(o.v/mx*100).toFixed(1)}%"></i></span><b>${mi(o.v)}</b><em>${pf(pct(o.v,tot))}</em></button>`; }).join('')+`</div>`; }
 function neOut(){
   const rows=neFiltered(), tot=rows.reduce((a,r)=>a+r[9],0), out=document.getElementById('neOut'); if(!out) return;
   drawKpis(neKpis(rows));
   let h=neFilterLine()+
     `<div class="cols2"><div><h3>Quantidade de NE por mês <small class="sm">· nº de NEs distintas emitidas em cada mês</small></h3><div class="chart">${neCount(rows)}</div></div>`+
     `<div><h3>Valor empenhado por mês <small class="sm">· soma de NE, cada NE contada uma vez</small></h3><div class="chart">${neChart(rows)}</div></div></div>`+
-    `<p class="exn">${rows.length.toLocaleString('pt-BR')} NE${rows.length===1?'':'s'} · total <b>${brl2(tot)}</b> · valores em R$ (mi = milhões)</p>`+
+    `<p class="exn">${rows.length.toLocaleString('pt-BR')} NE${rows.length===1?'':'s'} · total <b>${brl2(tot)}</b> · valores em R$ (mi = milhões)</p>`+neFornTop(rows,tot)+
     `<h3 style="margin-top:14px">Notas de empenho <small class="sm">· clique em uma NE para ver todas as informações</small></h3>`;
   if(!rows.length) h+=`<p class="exn">Nenhuma NE encontrada com esses filtros.</p>`;
   else{
-    h+=`<div class="tw"><table class="ne"><thead><tr><th>Data</th><th>NE</th><th>UG</th><th>Cmdo</th><th>PTRES</th><th>Fonte</th><th>PI</th><th>ND</th><th>Descrição</th><th style="text-align:right">Valor da NE</th></tr></thead><tbody>`+
-      rows.slice(0,neF.lim).map(r=>`<tr class="clk" data-ne="${r[1]}"><td>${dtbr(r[0])}</td><td><b>${r[1]}</b></td><td>${esc(neSig(r[2]))}</td><td>${esc(NE.t.gc[r[3]])}</td><td>${esc(NE.t.ptres[r[4]])}</td><td>${esc(NE.t.fonte[r[5]][0])}</td><td>${esc(NE.t.pi[r[6]][0])}</td><td>${esc(NE.t.nd[r[7]][0])}</td><td class="ds">${esc(r[8])}</td><td style="text-align:right;white-space:nowrap">${brl2(r[9])}</td></tr>`).join('')+`</tbody></table></div>`;
+    h+=`<div class="tw"><table class="ne"><thead><tr><th>Data</th><th>NE</th><th>UG</th><th>Cmdo</th><th>PTRES</th><th>Fonte</th><th>PI</th><th>ND</th><th>Fornecedor</th><th>Descrição</th><th style="text-align:right">Valor da NE</th></tr></thead><tbody>`+
+      rows.slice(0,neF.lim).map(r=>`<tr class="clk" data-ne="${r[1]}"><td>${dtbr(r[0])}</td><td><b>${r[1]}</b></td><td>${esc(neSig(r[2]))}</td><td>${esc(NE.t.gc[r[3]])}</td><td>${esc(NE.t.ptres[r[4]])}</td><td>${esc(NE.t.fonte[r[5]][0])}</td><td>${esc(NE.t.pi[r[6]][0])}</td><td>${esc(NE.t.nd[r[7]][0])}</td><td class="fo" title="${esc(cnpjF((NE.t.forn[r[13]]||[''])[0]))}">${esc((NE.t.forn[r[13]]||['',''])[1])}</td><td class="ds">${esc(r[8])}</td><td style="text-align:right;white-space:nowrap">${brl2(r[9])}</td></tr>`).join('')+`</tbody></table></div>`;
     if(rows.length>neF.lim) h+=`<button class="more" id="neMore">Mostrar mais ${Math.min(100,rows.length-neF.lim)} (restam ${(rows.length-neF.lim).toLocaleString('pt-BR')})</button>`;
   }
-  h+=`<div class="note">${ATU7} Fonte: aba “NE” da planilha “CAE - Execução Orçamentária”, posição até <b>${EX.ref}</b>. A mesma NE aparece em várias linhas na origem; aqui cada NE entra uma única vez (primeira linha). Número exibido sem o prefixo da UG gestora (120195000012026NE008575 → 2026NE008575). No campo “Nº da NE” digite só os números: 2 = 2026NE000002; separe várias NEs por espaço.</div>`;
+  h+=`<div class="note">${ATU7} Fonte: aba “NE” da planilha “CAE - Execução Orçamentária”, posição até <b>${EX.ref}</b>. A mesma NE aparece em várias linhas na origem; aqui cada NE entra uma única vez (primeira linha). Número exibido sem o prefixo da UG gestora (120195000012026NE008575 → 2026NE008575). No campo “Fornecedor” digite parte do nome ou do CNPJ. No campo “Nº da NE” digite só os números: 2 = 2026NE000002; separe várias NEs por espaço.</div>`;
   out.innerHTML=h;
-  const cl=out.querySelector('#neClr'); if(cl) cl.onclick=()=>{ neF.ug='';neF.gc='';neF.q=''; neRender(document.getElementById('pBody')); };
+  const cl=out.querySelector('#neClr'); if(cl) cl.onclick=()=>{ neF.ug='';neF.gc='';neF.q='';neF.fo=''; neRender(document.getElementById('pBody')); };
   const mb=out.querySelector('#neMore'); if(mb) mb.onclick=()=>{ neF.lim+=100; neOut(); };
+  out.querySelectorAll('.forow').forEach(b=>b.onclick=()=>{ neF.fo=neF.fo===b.dataset.fo?'':b.dataset.fo; neF.lim=100; const i=document.getElementById('neFo'); if(i) i.value=neF.fo; neOut(); });
   out.querySelectorAll('tr[data-ne]').forEach(tr=>tr.onclick=()=>neDetail(tr.dataset.ne));
 }
 /* ---------- tela com todas as informações de uma NE ---------- */
@@ -1474,7 +1489,7 @@ addEventListener('hashchange',route);
 function setView(v){ VIEW='dash'; }
 function renderDivision(key,tab){
   const changed=selected!==key; selected=key; const d=DATA[key];
-  if(changed&&!keepF){ neF.ug=''; neF.gc=''; neF.q=''; neF.lim=100; exQ=''; } keepF=false;
+  if(changed&&!keepF){ neF.ug=''; neF.gc=''; neF.q=''; neF.fo=''; neF.lim=100; exQ=''; } keepF=false;
   panel.style.setProperty('--accent',d.color); document.documentElement.style.setProperty('--accent',d.color);
   const tag=document.getElementById('pTag'); tag.textContent=d.tag; tag.style.background=d.color+'22'; tag.style.color=d.color;
   document.getElementById('pIcon').innerHTML=ico(DIV_ICON[key]);
