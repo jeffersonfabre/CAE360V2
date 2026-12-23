@@ -477,7 +477,7 @@ table.ne td.fo{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-spac
     <div class="nav" id="nav"></div>
     <div class="side-foot">
       <div class="usage" id="usage"></div>
-      <div class="credit2"><span>Desenvolvido por <b>DomDevLabs</b></span><span>v2.5.0</span></div>
+      <div class="credit2"><span>Desenvolvido por <b>DomDevLabs</b></span><span>v2.6.0</span></div>
     </div>
   </aside>
 
@@ -508,7 +508,7 @@ table.ne td.fo{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-spac
           <div class="tabs" id="pTabs"></div>
           <div class="kpis" id="pKpis"></div>
           <div class="p-body" id="pBody"></div>
-          <div class="foot"><span>Fonte: planilhas do CAE (Tesouro Gerencial · SIAFI · Compras.gov · PNCP). Atualização de segunda a sexta, às 7h.</span><span>Desenvolvido por <b>DomDevLabs</b> · CAE 360 v2.5.0</span></div>
+          <div class="foot"><span>Fonte: planilhas do CAE (Tesouro Gerencial · SIAFI · Compras.gov · PNCP). Atualização de segunda a sexta, às 7h.</span><span>Desenvolvido por <b>DomDevLabs</b> · CAE 360 v2.6.0</span></div>
         </div>
       </section>
       <aside class="aside" id="aside" aria-label="Resumo do CAE"></aside>
@@ -723,7 +723,13 @@ function ugMatch(q){ q=String(q||'').trim().toUpperCase(); if(!q) return null;
 const ugDatalist = () => `<datalist id="ugDL">${Object.values(EX.ugs).map(v=>v[0]).sort((a,b)=>a.localeCompare(b,'pt-BR')).map(s=>`<option value="${esc(s)}">`).join('')}</datalist>`;
 const ugLabel = (set,q) => !set?'Todas as UGs responsáveis':set.size===0?`Nenhuma UG encontrada para “${esc(q)}”`:set.size===1?`<b>${esc(sig([...set][0]))}</b>`:
   `<b>${set.size} UGs</b> com “${esc(q)}”: ${[...set].map(sig).sort().slice(0,8).join(', ')}${set.size>8?'…':''}`;
-let exQ='';
+let exQ='', exF={gc:'',acao:'',pi:''};
+const exAny=()=>!!(exF.gc||exF.acao||exF.pi.trim());
+function exPiCodes(){ const q=ctNorm(exF.pi).trim(); if(!q) return null; const qc=q.split(' · ')[0].trim(), ok=new Set();
+  for(const t of [EX.t.pi,NE.t.pi]) for(const [c,n] of t){ const cc=ctNorm(c); if(cc===qc||cc.startsWith(q)||ctNorm(n).includes(q)||ctNorm(c+' · '+n).includes(q)) ok.add(c); }
+  return ok; }
+function exPass(r,set,pis){ return (!set||set.has(r[0]))&&(!exF.gc||EX.t.gc[r[1]]===exF.gc)&&(!exF.acao||(EX.t.acao[r[3]]||[''])[0]===exF.acao)&&(!pis||pis.has((EX.t.pi[r[5]]||[''])[0])); }
+function exNEok(r,set,pis){ if(pis===undefined) pis=exPiCodes(); return (!set||set.has(NE.t.ugr[r[2]]))&&(!exF.gc||NE.t.gc[r[3]]===exF.gc)&&(!exF.acao||(NE.t.acao[r[11]]||[''])[0]===exF.acao)&&(!pis||pis.has((NE.t.pi[r[6]]||[''])[0])); }
 
 /* ---------- Notas de Empenho (aba NE; uma linha por NE, sem repetição) ---------- */
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
@@ -1297,7 +1303,7 @@ const DATA = {
 
 function exChart(set){ // por mês: valor empenhado (barras) + quantidade de NE (linha) das UGs filtradas
   const all=neMonths(), m=new Map(all.map(k=>[k,{v:0,n:0}]));
-  for(const r of NE.rows){ if(!set.has(NE.t.ugr[r[2]])) continue; const o=m.get(r[0].slice(0,7)); o.v+=r[9]; o.n++; }
+  const pis=exPiCodes(); for(const r of NE.rows){ if(!exNEok(r,set,pis)) continue; const o=m.get(r[0].slice(0,7)); if(!o) continue; o.v+=r[9]; o.n++; }
   let acc=0; for(const o of m.values()){ acc+=o.v; o.a=acc; }
   const maxV=Math.max(1,...[...m.values()].map(o=>o.a)), maxN=Math.max(1,...[...m.values()].map(o=>o.n));
   const W=520,H=250,pl=10,pr=10,pt=30,pb=38,bw=(W-pl-pr)/all.length, hh=H-pt-pb;
@@ -1357,29 +1363,42 @@ function odsChart(rows){ // barras agrupadas por ODS (Grande Comando): recebido 
     `</div><div class="lg"><span><b style="background:#2f7bff"></b>Recebido</span><span><b style="background:#22c38e"></b>Empenhado <em>(% do recebido)</em></span></div>`;
 }
 function exRender(body){
-  const set=ugMatch(exQ), rows=set?EX.rows.filter(r=>set.has(r[0])):EX.rows, T=exSum(rows);
+  const set=ugMatch(exQ), pis=exPiCodes(), any=exAny(), rows=(set||any)?EX.rows.filter(r=>exPass(r,set,pis)):EX.rows, T=exSum(rows);
   const ugs=exGroup(EX.rows,r=>r[0]);
-  let h=`<div class="filters"><div class="exf"><label for="exUG">UG responsável</label><input id="exUG" list="ugDL" type="text" placeholder="Digite a sigla (ex.: HFAG)" autocomplete="off" spellcheck="false" value="${esc(exQ)}"></div></div>${ugDatalist()}`+
+  // opções em cascata: cada lista mostra só o que existe com os demais filtros
+  const base=(skip)=>EX.rows.filter(r=>{ const k={...exF}; exF[skip]=''; const ok=exPass(r,set,skip==='pi'?null:pis); Object.assign(exF,k); return ok; });
+  const gcs=[...new Set(base('gc').map(r=>EX.t.gc[r[1]]))].filter(Boolean).sort((a,b)=>a.localeCompare(b,'pt-BR'));
+  const acs=[...new Map(base('acao').map(r=>EX.t.acao[r[3]]).filter(Boolean).map(a=>[a[0],a])).values()].sort((a,b)=>a[0].localeCompare(b[0]));
+  const pil=[...new Map(base('pi').map(r=>EX.t.pi[r[5]]).filter(Boolean).map(a=>[a[0],a])).values()].sort((a,b)=>a[0].localeCompare(b[0]));
+  let h=`<div class="filters"><div class="exf"><label for="exUG">UG responsável</label><input id="exUG" list="ugDL" type="text" placeholder="Digite a sigla (ex.: HFAG)" autocomplete="off" spellcheck="false" value="${esc(exQ)}"></div>`+
+    `<div class="exf"><label for="exGC">Grande Cmdo</label><select id="exGC"><option value="">Todos</option>${gcs.map(g=>`<option${g===exF.gc?' selected':''}>${esc(g)}</option>`).join('')}</select></div>`+
+    `<div class="exf"><label for="exAc">Ação de governo</label><select id="exAc"><option value="">Todas</option>${acs.map(a=>`<option value="${esc(a[0])}"${a[0]===exF.acao?' selected':''}>${esc(a[0]+' · '+(a[1]||''))}</option>`).join('')}</select></div>`+
+    `<div class="exf"><label for="exPI">PI</label><input id="exPI" list="exPIDL" type="search" placeholder="Código ou nome (ex.: DC080402LOG, TED)" autocomplete="off" spellcheck="false" value="${esc(exF.pi)}"><datalist id="exPIDL">${pil.map(a=>`<option value="${esc(a[0]+' · '+(a[1]||''))}">`).join('')}</datalist></div></div>${ugDatalist()}`+
     `<div class="chipsf"><button data-ug=""${!exQ?' class="on"':''}>Todas</button>`+ugs.slice(0,10).map(u=>`<button data-ug="${esc(sig(u.k))}"${set&&set.size===1&&set.has(u.k)?' class="on"':''}>${esc(sig(u.k))}</button>`).join('')+`</div>`+
-    `<p class="exn">${ugLabel(set,exQ)}</p>`;
+    `<p class="exn">${ugLabel(set,exQ)}${any?` · <b>${[exF.gc&&'Cmdo '+esc(exF.gc),exF.acao&&'Ação '+esc(exF.acao),exF.pi.trim()&&'PI “'+esc(exF.pi.trim())+'”'+(pis&&!pis.size?' (nenhum)':'')].filter(Boolean).join(' · ')}</b>`:''}${set||any?` <button class="clr" id="exClr">limpar filtros</button>`:''} · ${rows.length.toLocaleString('pt-BR')} linha${rows.length===1?'':'s'} de crédito</p>`;
+  if(!rows.length) h+=`<p class="exn">Nenhuma linha de crédito com esses filtros.</p>`;
   const st=[['Recebido',T.rec,100,'#2f7bff'],['Empenhado',T.emp,pct(T.emp,T.rec),'#22c38e'],['Liquidado',T.liq,pct(T.liq,T.rec),'#ffc53d'],['Pago',T.pago,pct(T.pago,T.rec),'#ff8a1f'],['Disponível',T.disp,pct(T.disp,T.rec),'#8b8f9c']];
   h+=`<div class="cols2"><div><h3>Execução do crédito</h3><div class="bars">`+st.map(([n,v,p,c])=>
     `<div class="bar-row"><span class="n">${n} · ${pf(p)}</span><div class="track"><div class="fill" data-w="${Math.min(100,p)}" style="background:${c}"></div></div><span class="val">${mi(v)}</span></div>`).join('')+`</div></div>`+
     `<div><h3>Situação do empenhado</h3><table><tbody>`+
     [['Empenhado a liquidar',T.aliq],['Empenhado em liquidação',T.emliq],['Liquidado a pagar',T.liqpag],['Pago',T.pago]].map(([n,v])=>`<tr><td>${n}</td><td style="text-align:right">${brl(v)}</td><td style="text-align:right;color:var(--muted)">${pf(pct(v,T.emp))}</td></tr>`).join('')+`</tbody></table></div></div>`;
   h+=exModern(rows,set)+spPanel(rows);
-  if(set) h+=`<h3 style="margin-top:20px">Por mês · valor empenhado acumulado e quantidade de NE</h3><div class="chart">${exChart(set)}</div>`+exLinhas(rows);
+  if(set||any) h+=`<h3 style="margin-top:20px">Por mês · valor empenhado acumulado e quantidade de NE</h3><div class="chart">${exChart(set)}</div>`+exLinhas(rows);
   else h+=`<h3 style="margin-top:20px">Por ODS (Órgão de Direção Setorial) <small class="sm">· recebido × empenhado</small></h3><div class="chart">${odsChart(rows)}</div>`;
-  h+=`<div class="note">${ATU7} Fonte: aba “Execução Orçamentária” da planilha “CAE - Execução Orçamentária” (Tesouro Gerencial), posição até <b>${EX.ref}</b>. Valores em R$; “mi” = milhões, “bi” = bilhões. Digite a sigla da UG (ex.: HFAG) ou parte dela (ex.: HF). Sistemas: aba “Sistemas PI” (PI → sistema). Aparecem os 11 sistemas com bolacha; os demais sistemas e os PIs sem sistema somam em “OUTROS”. Com filtro, o gráfico mensal usa as NEs (aba NE): a aba Execução não traz data, então o crédito recebido não pode ser aberto por mês.</div>`;
-  const hadFocus=document.activeElement&&document.activeElement.id==='exUG', pos=hadFocus?document.activeElement.selectionStart:0;
+  h+=`<div class="note">${ATU7} Fonte: aba “Execução Orçamentária” da planilha “CAE - Execução Orçamentária” (Tesouro Gerencial), posição até <b>${EX.ref}</b>. Valores em R$; “mi” = milhões, “bi” = bilhões. Digite a sigla da UG (ex.: HFAG) ou parte dela (ex.: HF). Os filtros de UG, Grande Comando, Ação de governo e PI funcionam juntos; as listas mostram só as opções que existem com os demais filtros. No PI dá para digitar o código, o início dele (ex.: DC08) ou parte do nome. Os gráficos de empenho por mês usam as NEs com os mesmos filtros. Sistemas: aba “Sistemas PI” (PI → sistema). Aparecem os 11 sistemas com bolacha; os demais sistemas e os PIs sem sistema somam em “OUTROS”. Com filtro, o gráfico mensal usa as NEs (aba NE): a aba Execução não traz data, então o crédito recebido não pode ser aberto por mês.</div>`;
+  const fid=document.activeElement&&['exUG','exPI'].includes(document.activeElement.id)?document.activeElement.id:'', pos=fid?document.activeElement.selectionStart:0;
   body.innerHTML=h;
   const inp=body.querySelector('#exUG');
   inp.oninput=e=>{ exQ=e.target.value; exRender(body); };
-  if(hadFocus){ inp.focus(); inp.setSelectionRange(pos,pos); }
+  body.querySelector('#exGC').onchange=e=>{ exF.gc=e.target.value; exRender(body); };
+  body.querySelector('#exAc').onchange=e=>{ exF.acao=e.target.value; exRender(body); };
+  body.querySelector('#exPI').oninput=e=>{ exF.pi=e.target.value; exRender(body); };
+  const clr=body.querySelector('#exClr'); if(clr) clr.onclick=()=>{ exQ=''; exF={gc:'',acao:'',pi:''}; exRender(body); };
+  if(fid){ const f=body.querySelector('#'+fid); f.focus(); try{ f.setSelectionRange(pos,pos); }catch(e){} }
   body.querySelectorAll('[data-ug]').forEach(b=>b.onclick=()=>{ exQ=b.dataset.ug; exRender(body); });
   body.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{ spSel=spSel===b.dataset.sp?'':b.dataset.sp; exRender(body); const d=body.querySelector('#spDet'); if(d){ d.scrollIntoView({behavior:'smooth',block:'start'}); } });
   const spx=body.querySelector('[data-spx]'); if(spx) spx.onclick=()=>{ spSel=''; exRender(body); };
-  drawKpis([{l:'Crédito recebido',v:mi(T.rec),s:(set&&set.size===1?sig([...set][0])+' · ':'')+'Provisão + destaque'},{l:'Crédito disponível',v:mi(T.disp),s:pf(pct(T.disp,T.rec))+' do recebido'},{l:'Empenhado',v:pf(pct(T.emp,T.rec)),s:mi(T.emp)},{l:'Liquidado',v:pf(pct(T.liq,T.rec)),s:mi(T.liq)},{l:'Pago',v:pf(pct(T.pago,T.rec)),s:mi(T.pago)}]);
+  drawKpis([{l:'Crédito recebido',v:mi(T.rec),s:(set&&set.size===1?sig([...set][0])+' · ':'')+(any?'com filtros · ':'')+'Provisão + destaque'},{l:'Crédito disponível',v:mi(T.disp),s:pf(pct(T.disp,T.rec))+' do recebido'},{l:'Empenhado',v:pf(pct(T.emp,T.rec)),s:mi(T.emp)},{l:'Liquidado',v:pf(pct(T.liq,T.rec)),s:mi(T.liq)},{l:'Pago',v:pf(pct(T.pago,T.rec)),s:mi(T.pago)}]);
   requestAnimationFrame(()=>body.querySelectorAll('.fill').forEach(f=>f.style.width=f.dataset.w+'%'));
 }
 function macroRender0(body){
@@ -1489,7 +1508,7 @@ addEventListener('hashchange',route);
 function setView(v){ VIEW='dash'; }
 function renderDivision(key,tab){
   const changed=selected!==key; selected=key; const d=DATA[key];
-  if(changed&&!keepF){ neF.ug=''; neF.gc=''; neF.q=''; neF.fo=''; neF.lim=100; exQ=''; } keepF=false;
+  if(changed&&!keepF){ neF.ug=''; neF.gc=''; neF.q=''; neF.fo=''; neF.lim=100; exQ=''; exF={gc:'',acao:'',pi:''}; } keepF=false;
   panel.style.setProperty('--accent',d.color); document.documentElement.style.setProperty('--accent',d.color);
   const tag=document.getElementById('pTag'); tag.textContent=d.tag; tag.style.background=d.color+'22'; tag.style.color=d.color;
   document.getElementById('pIcon').innerHTML=ico(DIV_ICON[key]);
@@ -1662,14 +1681,14 @@ function exModern(rows,set){
   const leg=`<div class="dleg">`+seg.map(([n,v,c])=>`<div><i style="background:${c}"></i><span>${n}</span><b>${mi(v)}</b><em>${pf(pct(v,T.rec))}</em></div>`).join('')+`</div>`;
   // área: empenho acumulado por mês (NE), das UGs filtradas
   const all=neMonths(), m=new Map(all.map(k=>[k,0]));
-  for(const r of NE.rows){ if(set&&!set.has(NE.t.ugr[r[2]])) continue; const k=r[0].slice(0,7); if(m.has(k)) m.set(k,m.get(k)+r[9]); }
+  const pis0=exPiCodes(); for(const r of NE.rows){ if(!exNEok(r,set,pis0)) continue; const k=r[0].slice(0,7); if(m.has(k)) m.set(k,m.get(k)+r[9]); }
   let acc=0; const pts=all.map(k=>{ acc+=m.get(k); return {k,v:m.get(k),a:acc}; });
   // diferença entre o empenhado da execução e a soma das NE (ex.: TED/destaque empenhado por outra UG emitente)
   const gap=T.emp-acc, temGap=pts.length&&Math.abs(gap)>=Math.max(1000,T.emp*.0005);
   let gapPI=[];
   if(temGap){ const pe=new Map(), pn=new Map();
     for(const r of rows){ const k=(EX.t.pi[r[5]]||[''])[0]; pe.set(k,(pe.get(k)||0)+r[10]+r[11]+r[12]+r[13]); }
-    for(const r of NE.rows){ if(set&&!set.has(NE.t.ugr[r[2]])) continue; const k=(NE.t.pi[r[6]]||[''])[0]; pn.set(k,(pn.get(k)||0)+r[9]); }
+    for(const r of NE.rows){ if(!exNEok(r,set,pis0)) continue; const k=(NE.t.pi[r[6]]||[''])[0]; pn.set(k,(pn.get(k)||0)+r[9]); }
     const nm=new Map([...EX.t.pi,...NE.t.pi].map(p=>[p[0],p[1]]));
     gapPI=[...new Set([...pe.keys(),...pn.keys()])].map(k=>({k,n:nm.get(k)||k,d:(pe.get(k)||0)-(pn.get(k)||0)})).filter(o=>Math.abs(o.d)>=1000&&Math.sign(o.d)===Math.sign(gap)).sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)); }
   const NP=pts.length+(temGap?1:0);
@@ -1689,7 +1708,7 @@ function exModern(rows,set){
     (P.length?(temGap?`<text x="${(P[lastI][0]-8).toFixed(1)}" y="${(P[lastI][1]+(gap>0?20:-12)).toFixed(1)}" text-anchor="end" class="aval sub">${sh(acc)} em NE</text>`:`<text x="${Math.min(P[lastI][0],W-pr-4).toFixed(1)}" y="${(P[lastI][1]-12).toFixed(1)}" text-anchor="end" class="aval">${sh(acc)}</text>`):'')+`</svg>`;
   const nota=temGap?`<div class="anote"><i></i><span>${gap>0?`<b>${brl(gap)}</b> empenhados na execução não aparecem na planilha de Notas de Empenho`:`As notas de empenho somam <b>${brl(-gap)}</b> a mais que o empenhado na execução`}${gapPI.length?` (${gapPI.slice(0,2).map(o=>`${esc(o.n)}: ${mi(Math.abs(o.d))}`).join('; ')})`:''}. ${gap>0?'Em geral são empenhos emitidos por outra UG (TED, destaque) ou NE ainda não carregadas na planilha.':'Em geral são anulações ou reforços ainda não refletidos na execução.'} A linha tracejada fecha no total da execução.</span></div>`:'';
   return `<div class="exmod"><div class="mcard"><div class="mh"><b>Situação do crédito recebido</b><span>${mi(T.rec)} recebido</span></div><div class="dwrap">${donut}${leg}</div></div>`+
-    `<div class="mcard"><div class="mh"><b>Empenho acumulado no ano</b><span>notas de empenho${set?' · UGs filtradas':''} · passe o mouse nos meses</span></div>${area}${nota}</div></div>`;
+    `<div class="mcard"><div class="mh"><b>Empenho acumulado no ano</b><span>notas de empenho${set||exAny()?' · mesmos filtros':''} · passe o mouse nos meses</span></div>${area}${nota}</div></div>`;
 }
 
 /* =========================================================
